@@ -9,6 +9,9 @@ import java.sql.DriverManager;
 import java.sql.DriverPropertyInfo;
 import java.sql.SQLException;
 import java.sql.SQLFeatureNotSupportedException;
+import java.sql.SQLNonTransientConnectionException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Properties;
 import java.util.logging.Logger;
 
@@ -20,8 +23,10 @@ import java.util.logging.Logger;
  * port defaulting to {@value HardchargerUrl#DEFAULT_PORT}, or to {@value HardchargerUrl#CLOUD_PORT}
  * on a GizmoData Cloud host ({@code gizmodata.com} or a name ending in {@code .gizmodata.com}). The
  * connection properties, TLS included, are the Chargewire driver's: TLS is on unless {@code
- * useEncryption=false}. Connections report this driver's name and version in {@link
- * java.sql.DatabaseMetaData}, and the URL the application gave.
+ * useEncryption=false}. To them this driver adds {@code sessionTag}, {@code sessionQueryTag} and
+ * {@code setting.NAME}, Hardcharger settings it sets in every session it opens. Connections report
+ * this driver's name and version in {@link java.sql.DatabaseMetaData}, and the URL the application
+ * gave.
  *
  * <p>It registers itself with {@link DriverManager} when loaded, and through {@code
  * META-INF/services/java.sql.Driver}. It does not accept {@code jdbc:chargewire:} URLs; the
@@ -67,6 +72,14 @@ public final class HardchargerDriver implements Driver {
     return VERSION;
   }
 
+  /**
+   * Forgets every browser sign-in this process shares ({@code shareSignIn=true}), for a sign-out:
+   * the next connection signs in again. Open connections keep the token they have.
+   */
+  public static void forgetSharedSignIns() {
+    ChargewireDriver.forgetSharedSignIns();
+  }
+
   static int versionPart(int index) {
     String[] parts = VERSION.split("[.-]");
     try {
@@ -82,13 +95,30 @@ public final class HardchargerDriver implements Driver {
       return null;
     }
     String chargewireUrl = HardchargerUrl.toChargewire(url);
+    SessionSettings settings = SessionSettings.read(chargewireUrl, info, url);
     Connection connection;
     try {
-      connection = chargewire.connect(chargewireUrl, info);
+      if (settings.setup() != null && attaches(settings)) {
+        throw new SQLNonTransientConnectionException(
+            "sessionId attaches to a session as it is; remove sessionTag, sessionQueryTag and"
+                + " setting.NAME, or change the settings with SQL once connected",
+            "08001");
+      }
+      connection = chargewire.connect(settings.url, settings.info, settings.setup());
     } catch (SQLException e) {
-      throw HardchargerUrl.restate(e, url, chargewireUrl);
+      throw HardchargerUrl.restate(e, url, settings.url);
     }
     return Wrappers.connection(connection, url);
+  }
+
+  /** Whether the connection is to work in a session that exists already. */
+  private boolean attaches(SessionSettings settings) throws SQLException {
+    for (DriverPropertyInfo property : chargewire.getPropertyInfo(settings.url, settings.info)) {
+      if ("sessionId".equals(property.name)) {
+        return property.value != null && !property.value.isEmpty();
+      }
+    }
+    return false;
   }
 
   @Override
@@ -98,8 +128,15 @@ public final class HardchargerDriver implements Driver {
 
   @Override
   public DriverPropertyInfo[] getPropertyInfo(String url, Properties info) throws SQLException {
-    return chargewire.getPropertyInfo(
-        acceptsURL(url) ? HardchargerUrl.toChargewire(url) : null, info);
+    SessionSettings settings =
+        SessionSettings.list(acceptsURL(url) ? HardchargerUrl.toChargewire(url) : "", info, url);
+    List<DriverPropertyInfo> all =
+        new ArrayList<>(
+            List.of(
+                chargewire.getPropertyInfo(
+                    settings.url.isEmpty() ? null : settings.url, settings.info)));
+    all.addAll(settings.propertyInfo());
+    return all.toArray(new DriverPropertyInfo[0]);
   }
 
   @Override

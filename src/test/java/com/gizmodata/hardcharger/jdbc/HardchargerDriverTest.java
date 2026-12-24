@@ -13,7 +13,9 @@ import java.sql.Driver;
 import java.sql.DriverManager;
 import java.sql.DriverPropertyInfo;
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Properties;
 import org.junit.jupiter.api.Test;
 
@@ -55,9 +57,10 @@ class HardchargerDriverTest {
     DriverPropertyInfo[] chargewires =
         new ChargewireDriver()
             .getPropertyInfo("jdbc:chargewire://h:31337?useEncryption=false", new Properties());
-    assertEquals(
-        Arrays.stream(chargewires).map(p -> p.name + "=" + p.value).toList(),
-        Arrays.stream(ours).map(p -> p.name + "=" + p.value).toList());
+    List<String> expected =
+        new ArrayList<>(Arrays.stream(chargewires).map(p -> p.name + "=" + p.value).toList());
+    expected.addAll(List.of("sessionTag=null", "sessionQueryTag=null"));
+    assertEquals(expected, Arrays.stream(ours).map(p -> p.name + "=" + p.value).toList());
     DriverPropertyInfo encryption =
         Arrays.stream(ours).filter(p -> p.name.equals("useEncryption")).findFirst().orElseThrow();
     assertEquals("false", encryption.value);
