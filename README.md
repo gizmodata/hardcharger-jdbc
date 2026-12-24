@@ -31,7 +31,7 @@ itself "Hardcharger JDBC Driver" to the tools that show it. Everything else, fro
 streaming and partitioned reads, is the Chargewire driver's, which speaks the Chargewire protocol
 1.0.0.
 
-**Current release: 2.6.1**, published on Maven Central, on Chargewire JDBC 2.4.1. Read-only
+**Current release: 2.7.0**, published on Maven Central, on Chargewire JDBC 2.5.0. Read-only
 connections require Hardcharger 2.13.0 or newer. Ordinary connections remain compatible with
 older servers, including 2.2.0 from before the protocol rename.
 
@@ -43,14 +43,14 @@ Maven:
 <dependency>
   <groupId>com.gizmodata</groupId>
   <artifactId>hardcharger-jdbc</artifactId>
-  <version>2.6.1</version>
+  <version>2.7.0</version>
 </dependency>
 ```
 
 Gradle:
 
 ```groovy
-implementation 'com.gizmodata:hardcharger-jdbc:2.6.1'
+implementation 'com.gizmodata:hardcharger-jdbc:2.7.0'
 ```
 
 It brings one dependency, `com.gizmodata:chargewire-jdbc`, itself a single jar with everything
@@ -112,6 +112,47 @@ each over its own connection (`resultPartitions`, default 32; the server sizes t
 result, and `resultPartitions=1` reads one stream), in the server's row order unless
 `resultOrder=any`. Results come compressed (`ipcCompression=auto`: `lz4_frame` on a near link,
 `zstd` on a far one).
+
+### 🏷️ Session tags and settings
+
+To the Chargewire driver's properties this one adds Hardcharger's session settings:
+
+| Property | Meaning |
+|---|---|
+| `sessionTag` | A JSON object tagging the session (the setting `hardcharger.session_tag`) |
+| `sessionQueryTag` | A JSON object recorded with every statement of the session (the setting `hardcharger.query_tag`) |
+| `setting.NAME` | `SET SESSION hardcharger.NAME`, for example `setting.query_timeout`; an empty value resets it |
+
+```java
+properties.setProperty("sessionTag", "{\"app\": \"nightly-etl\"}");
+properties.setProperty("sessionQueryTag", "{\"job\": \"load-orders\"}");
+properties.setProperty("setting.query_timeout", "300");
+```
+
+In a URL, percent-encode the JSON (`sessionTag=%7B%22app%22%3A%22etl%22%7D`).
+
+The driver sets them in every session it opens for the connection, before anything else runs there:
+the first one, and each that replaces a session the server lost. (What an application changes with
+SQL `SET` is not carried over.) If the server refuses one, the connection fails, or the statement
+that needed the new session does, and that session is ended. A connection to a stopped server sets
+them when its first statement opens the session. They can't be given beside `sessionId`, which works
+in a session as it is.
+
+A server started with `--enable-instrumentation` records the tags in
+`_hardcharger_instr.sessions.session_tag` and `_hardcharger_instr.sql_statements.query_tag`. The
+Chargewire driver's `queryTag` property and `setQueryTag` tag single statements; for those, their
+tag is recorded instead of the session's.
+
+### 🌐 One browser sign-in for a pool
+
+With `authType=oauth_browser`, each connection opens a sign-in page of its own. `shareSignIn=true`
+makes this process's connections to the same server, with the same TLS settings and the same
+`signInKey`, share one sign-in; `HardchargerDriver.forgetSharedSignIns()` signs out. In an
+application that serves several people, give each their own `signInKey`. The
+[rules](https://github.com/gizmodata/chargewire-jdbc#-browser-sign-in) are the Chargewire driver's,
+as are [bulk ingest](https://github.com/gizmodata/chargewire-jdbc#-bulk-ingest) and
+[attaching to a session](https://github.com/gizmodata/chargewire-jdbc#-sessions), which
+`connection.unwrap(ChargewireConnection.class)` reaches.
 
 A key that is not one of those properties is never ignored silently, so a misspelled setting
 can't quietly not apply. In the URL it fails the connection (SQLSTATE `08001`): `Unknown

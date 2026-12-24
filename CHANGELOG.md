@@ -7,6 +7,38 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [2.7.0] - 2026-12-24
+
+On the Chargewire JDBC driver 2.5.0, whose
+[changelog](https://github.com/gizmodata/chargewire-jdbc/blob/main/CHANGELOG.md) has the details.
+
+### Added
+
+- **Session tags and settings as connection properties** (#11): `sessionTag`, `sessionQueryTag` and
+  `setting.NAME` are set in every session the connection opens, replacements of a lost session
+  included, before anything else runs there.
+- **One browser sign-in for several connections** (#12): `shareSignIn=true`, kept apart by
+  `signInKey`; `HardchargerDriver.forgetSharedSignIns()` signs out.
+- From the Chargewire driver: bulk ingest of Arrow data, a query tag per statement (`queryTag`),
+  attaching to an existing session (`sessionId`), `closeSessionOnRelease`, `tlsServerName`,
+  `maxAttempts` and `sessionReconnect`.
+
+### Changed
+
+- **A request that is safe to repeat is sent up to 4 times** when the connection breaks; it was 3.
+- **`Properties` keys that nearly name a new property fail the connection** (SQLSTATE `08001`):
+  `session_tag`, `settings.NAME` and `hardcharger.setting.NAME`, for example. They were ignored with a
+  warning. A key that begins with `setting.` is now set on the server.
+
+### Fixed
+
+In the Chargewire driver:
+
+- **A lost transaction could go unreported**: when the server had lost the session and opening its
+  replacement failed too, a repeated `commit()` returned normally although the work was gone.
+- **A statement could run twice** when the connection broke before its answer and the session was gone
+  when it was sent again. It now fails with SQLSTATE `08007` and says that it may have run.
+
 ## [2.6.1] - 2026-12-24
 
 On the Chargewire JDBC driver 2.4.1, whose
