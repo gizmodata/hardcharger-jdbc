@@ -163,6 +163,35 @@ class DBeaverCompatibilityIT {
   }
 
   @Test
+  void intervalUuidAndBitValuesAreEditedAsText() throws SQLException {
+    try (Connection connection = connect();
+        Statement statement = connection.createStatement()) {
+      statement.execute("CREATE TABLE text_qa(id INTEGER PRIMARY KEY, i INTERVAL, u UUID, b BIT)");
+      statement.execute("INSERT INTO text_qa(id) VALUES (1)");
+      String uuid = "0b54cbb8-5e3f-4a2e-9a9a-111111111111";
+      // An interval is shown in its ISO 8601 form, so that form has to be accepted back.
+      for (String interval : List.of("3 days", "P3D")) {
+        try (PreparedStatement update =
+            connection.prepareStatement("UPDATE text_qa SET i = ?, u = ?, b = ? WHERE id = ?")) {
+          update.setString(1, interval);
+          update.setString(2, uuid);
+          update.setString(3, "10101");
+          update.setInt(4, 1);
+          assertEquals(1, update.executeUpdate());
+        }
+        try (ResultSet rows =
+            statement.executeQuery("SELECT i, u, b, i = INTERVAL 3 DAY FROM text_qa")) {
+          assertTrue(rows.next());
+          assertEquals("P3D", rows.getString(1));
+          assertEquals(uuid, rows.getString(2));
+          assertEquals("10101", rows.getString(3));
+          assertTrue(rows.getBoolean(4));
+        }
+      }
+    }
+  }
+
+  @Test
   void indexesRemainVisibleAfterRefreshAndCanBeDropped() throws SQLException {
     try (Connection connection = connect();
         Statement statement = connection.createStatement()) {

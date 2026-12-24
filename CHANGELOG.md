@@ -7,6 +7,24 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [2.6.1] - 2026-12-24
+
+On the Chargewire JDBC driver 2.4.1, whose
+[changelog](https://github.com/gizmodata/chargewire-jdbc/blob/main/CHANGELOG.md) has the details.
+
+### Fixed
+
+- **An `INTERVAL` parameter refused text**: `setString(1, "3 days")` failed with
+  `Cannot convert 'String' to INTERVAL`, so a tool that edits values as text (DBeaver) could not
+  change an interval. The ISO 8601 text `getString` returns (`P1M2DT3.5S`) and any form the server
+  reads (`3 days`) are both taken now, in an `INTERVAL[]` and in batches too.
+
+### Changed
+
+- **Dependencies in the Chargewire driver's jar**: Arrow 20.0.0, Jackson 2.23.1, zstd-jni 1.6.0-3,
+  commons-io 2.22.0 and commons-lang3 3.22.0. Build: Surefire, Failsafe and Enforcer 3.7.0, the
+  source plugin 3.5.0 and Spotless 3.12.0.
+
 ## [2.6.0] - 2026-11-14
 
 ### Added
