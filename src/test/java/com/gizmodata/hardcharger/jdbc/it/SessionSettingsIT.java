@@ -17,6 +17,7 @@ import java.sql.DriverManager;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.List;
 import java.util.Properties;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -121,6 +122,23 @@ class SessionSettingsIT {
       eventually(connection, tagOf("tagged_alone"), "one statement");
       value(connection, "SELECT 1 AS tagged_after");
       eventually(connection, tagOf("tagged_after"), "load");
+    }
+  }
+
+  /** The server records no tag for a prepared statement's executions. */
+  @Test
+  void theQueryTagIsRecordedForPlainAndBatchedStatements() throws Exception {
+    try (Connection connection = connect("queryTag", "{\"job\":\"nightly\"}")) {
+      value(connection, "SELECT 1 AS tagged_plain");
+      try (Statement statement = connection.createStatement()) {
+        statement.execute("CREATE TEMP TABLE tagged_rows (id INTEGER)");
+        statement.addBatch("INSERT INTO tagged_rows VALUES (1) /* tagged_batch_a */");
+        statement.addBatch("INSERT INTO tagged_rows VALUES (2) /* tagged_batch_b */");
+        statement.executeBatch();
+      }
+      for (String marker : List.of("tagged_plain", "tagged_batch_a", "tagged_batch_b")) {
+        eventually(connection, tagOf(marker), "nightly");
+      }
     }
   }
 
