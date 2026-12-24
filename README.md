@@ -31,7 +31,7 @@ itself "Hardcharger JDBC Driver" to the tools that show it. Everything else, fro
 streaming and partitioned reads, is the Chargewire driver's, which speaks the Chargewire protocol
 1.0.0.
 
-**Current release: 2.6.0**, published on Maven Central, on Chargewire JDBC 2.4.0. Read-only
+**Current release: 2.6.1**, published on Maven Central, on Chargewire JDBC 2.4.1. Read-only
 connections require Hardcharger 2.13.0 or newer. Ordinary connections remain compatible with
 older servers, including 2.2.0 from before the protocol rename.
 
@@ -43,14 +43,14 @@ Maven:
 <dependency>
   <groupId>com.gizmodata</groupId>
   <artifactId>hardcharger-jdbc</artifactId>
-  <version>2.6.0</version>
+  <version>2.6.1</version>
 </dependency>
 ```
 
 Gradle:
 
 ```groovy
-implementation 'com.gizmodata:hardcharger-jdbc:2.6.0'
+implementation 'com.gizmodata:hardcharger-jdbc:2.6.1'
 ```
 
 It brings one dependency, `com.gizmodata:chargewire-jdbc`, itself a single jar with everything

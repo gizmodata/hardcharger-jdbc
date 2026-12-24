@@ -115,6 +115,9 @@ final class HardchargerServer implements AutoCloseable {
       environment.put("HOME", home.toString());
       environment.put("TMPDIR", home.toString());
       environment.put("HARDCHARGER_ADMIN_PASSWORD", password);
+      // Tests sign in wrongly on purpose, all from one address: no lock and no delays for that.
+      environment.put("HARDCHARGER_LOGIN_LOCKOUT_THRESHOLD", "0");
+      environment.put("HARDCHARGER_LOGIN_BACKOFF_MAX_SECONDS", "0");
       environment.putAll(extraEnvironment);
       Process process = builder.start();
       HardchargerServer server = new HardchargerServer(port, password, tls, process, log);
