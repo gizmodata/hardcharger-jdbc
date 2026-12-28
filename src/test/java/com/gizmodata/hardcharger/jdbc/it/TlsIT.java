@@ -1,6 +1,7 @@
 package com.gizmodata.hardcharger.jdbc.it;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -98,6 +99,10 @@ class TlsIT {
             () -> DriverManager.getConnection(server.url(""), properties));
     assertEquals("08001", error.getSQLState());
     assertTrue(error.getMessage().contains("TLS"), error.getMessage());
+    // DBeaver shows only the innermost cause, so the explanation must be on it.
+    assertTrue(error.getMessage().contains("certificate is not trusted"), error.getMessage());
+    assertTrue(error.getMessage().contains("tlsRootCerts"), error.getMessage());
+    assertNull(error.getCause());
   }
 
   @Test

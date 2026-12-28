@@ -7,6 +7,21 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [2.7.1] - 2026-12-28
+
+On the Chargewire JDBC driver 2.5.1, whose
+[changelog](https://github.com/gizmodata/chargewire-jdbc/blob/main/CHANGELOG.md) has the details.
+
+### Changed
+
+- **A server certificate the driver refuses is explained**: the error says whether the certificate
+  is not trusted (and to set `tlsRootCerts`), has expired, is not valid yet, or is for another name
+  (and to set `tlsServerName`). DBeaver, which shows only the innermost cause, showed Java's fragment
+  alone: `Signature does not match.` or `NotAfter: Sun Dec 27 15:29:29 EST 2026`.
+- **Java's exception for a TLS failure is attached as suppressed** (`getSuppressed()`), and
+  `getCause()` is now `null`. The exception's type, its SQLSTATE (`08001`) and the start of its
+  message (`TLS failure with`) are the same.
+
 ## [2.7.0] - 2026-12-24
 
 On the Chargewire JDBC driver 2.5.0, whose
