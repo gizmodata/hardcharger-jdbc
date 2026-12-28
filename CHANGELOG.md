@@ -9,6 +9,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [2.7.2] - 2026-12-28
 
+Tagged, and not yet on Maven Central.
+
 On the Chargewire JDBC driver 2.5.2, whose
 [changelog](https://github.com/gizmodata/chargewire-jdbc/blob/main/CHANGELOG.md) has the details.
 
