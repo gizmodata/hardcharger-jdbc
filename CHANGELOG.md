@@ -7,6 +7,23 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [2.7.2] - 2026-12-28
+
+On the Chargewire JDBC driver 2.5.2, whose
+[changelog](https://github.com/gizmodata/chargewire-jdbc/blob/main/CHANGELOG.md) has the details.
+
+### Changed
+
+- **A connection that fails says why, and what to check**: the server is down or the port is wrong,
+  the host name isn't found, nothing answers in time, `useEncryption` doesn't match the server, or
+  another web server has the port. DBeaver, which shows only the innermost cause, showed Java's
+  fragment alone: `ClosedChannelException`, `UnresolvedAddressException` or
+  `EOF reached while reading`.
+- **A `tlsRootCerts`, `clientCertificate`, `clientKey` or `trustStore` file that can't be used is
+  named**, with the property that sets it and what is wrong with it.
+- **Java's exception for these failures is attached as suppressed** (`getSuppressed()`), and is no
+  longer in the `getCause()` chain, as 2.7.1 did for TLS failures.
+
 ## [2.7.1] - 2026-12-28
 
 On the Chargewire JDBC driver 2.5.1, whose

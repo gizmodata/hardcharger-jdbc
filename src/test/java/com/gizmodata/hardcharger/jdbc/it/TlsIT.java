@@ -115,5 +115,7 @@ class TlsIT {
     assertTrue(
         error.getSQLState() != null && error.getSQLState().startsWith("08"),
         error.getSQLState() + " " + error.getMessage());
+    assertTrue(error.getMessage().contains("useEncryption=true"), error.getMessage());
+    assertNull(error.getCause());
   }
 }
